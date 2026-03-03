@@ -1,0 +1,254 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+
+\title{SISTEMA AVANZADO DE MEDICIÓN DE REFLEJOS}
+\author{Sara Rondon, Natalia Ángel\\ Electrónica digital II}
+\date{}
+
+\definecolor{codegray}{rgb}{0.95,0.95,0.95}
+\definecolor{mygreen}{rgb}{0,0.6,0}
+
+\lstset{
+    backgroundcolor=\color{codegray},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\color{blue},
+    commentstyle=\color{mygreen},
+    stringstyle=\color{red},
+    showstringspaces=false
+}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Identificación del proyecto}
+\begin{itemize}
+    \item \textbf{Nombre del proyecto:} SISTEMA AVANZADO DE MEDICIÓN DE REFLEJOS
+    \item \textbf{Integrantes del equipo: Sara Rondon, Natalia Ángel}
+\end{itemize}
+
+\section{Resumen}
+El proyecto consiste en un sistema de medición de reflejos que permitirá seleccionar por medio de un menú si será uno o dos jugadores. El dispositivo generara estímulos visuales (Leds) o sonoros (buzzer) aleatorios (un solo buzzer, y 3 Leds), y cada jugador deberá presionar un botón tan rápido como pueda al detectar el estímulo (correspondería a 4 botones por jugador-uno para cada salida-).
+El ESP32 medirá el tiempo de reacción de cada jugador y mostrara quien reacciono primero, y asignara un puntaje, si un jugador presiona el botón que no corresponde a la salida, se le castigara y se le restara puntaje. El sistema debe estar en la capacidad de generar tantas rondas de juego como lo desee el usuario, además de tener un botón para la finalización, mostrando en la terminal el jugador ganador.
+
+
+\section{Descripción del hardware}
+El proyecto utiliza una tarjeta de desarrollo ESP32, programada en MicroPython, para controlar un sistema interactivo compuesto por luces, botones y un buzzer. Este hardware permite implementar juegos como “Reflejos” y “Simón Dice”, donde los usuarios responden a estímulos visuales o sonoros.
+Componentes principales utilizados:
+
+El sistema está construido con los siguientes elementos electrónicos:
+\begin{itemize}
+    \item \textbf{Una tarjeta ESP32.} 
+    \item \textbf{Tres LEDs que funcionan como indicadores visuales.} 
+    \item \textbf{Tres resistencias entre 220 ohmios y 10 k para limitar la corriente de los LEDs.} 
+    \item \textbf{Un buzzer pasivo que se controla mediante una señal PWM para generar diferentes tonos.} 
+    \item \textbf{Once pulsadores distribuidos entre los dos jugadores y los controles principales del sistema.} 
+    \item \textbf{Cables de conexión y una protoboard para el armado del circuito.} 
+    \item \textbf{Cable USB para alimentación y programación del ESP32.} 
+\end{itemize}
+Los pines del ESP32 se utilizan tanto para controlar salidas como para recibir señales de los botones. Los LEDs y el buzzer funcionan como salidas, mientras que los once botones actúan como entradas.
+
+Los tres LEDs están conectados a los pines GPIO 25, GPIO 33 y GPIO 4.
+
+El buzzer está conectado al pin GPIO 23, desde donde recibe una señal PWM para emitir tonos.
+
+Para el Jugador 1 se emplean los pines GPIO 26, 27, 34 y 12.
+
+Para el Jugador 2 se utilizan los pines GPIO 16, 17, 5 y 18.
+
+El sistema también tiene tres botones adicionales: el botón START (color azul) en GPIO 13, el botón STOP (color gris) en GPIO 2 y un botón blanco de interrupción en GPIO 19.
+Todos estos botones están configurados como entradas digitales con resistencia interna de tipo pull-down, lo que significa que normalmente permanecen en nivel bajo y cambian a nivel alto cuando se presionan.
+
+El sistema se alimenta por medio del puerto USB del ESP32, utilizando un voltaje de 5V proveniente de un adaptador USB o del computador. El propio ESP32 se encarga de regular este voltaje y proporcionar 3.3V a sus pines.
+
+
+\vspace{0.5cm}
+\noindent\textbf{Diagrama de conexión:}
+
+\begin{center}
+    \includegraphics[width=0.7\textwidth]{image.png} % Cambiar por tu imagen real
+\end{center}
+
+\section{Descripción del software}
+\begin{itemize}
+    \item \textbf{Lenguaje de programación:} El software está escrito en MicroPython y corre sobre un ESP32
+    \item \textbf{Librerías:} \texttt{machine.Pin
+Se utiliza para configurar y leer/escribir pines GPIO.
+En este proyecto se usan pines como salidas (LEDs, buzzer vía PWM) y como entradas (botones de jugadores y de control). Se emplean entradas con resistencia interna pull‑down.
+machine.PWM
+Se usa para generar una señal PWM en el pin del buzzer.
+Permite cambiar frecuencia (tono) y ciclo de trabajo (volumen relativo). Se implementan tonos distintos para: estímulo, confirmaciones y errores (por ejemplo, Do/Mi/Sol en “Simón Dice”).
+machine.mem32
+Proporciona acceso de bajo nivel a registros de hardware (memoria mapeada).
+Aquí se emplea para escribir directamente en los registros GPIO del ESP32 en el modo “Simón Dice”, logrando encendido/apagado de LEDs con menor latencia que Pin.on()/off().
+time
+Proporciona espera en milisegundos, lectura de ticks de sistema y diferencias de tiempo.
+Se usa para temporización de estímulos, medición de tiempos de reacción, debounce por software y animaciones.
+random
+Genera valores aleatorios para decidir el estímulo en Reflejos y para construir la secuencia creciente de LEDs en “Simón Dice”.
+}
+
+
+\section{Estructura del código}
+\begin{itemize}
+    \item Lenguaje y entorno: \texttt{MicroPython sobre ESP32}
+    \item modulos usados:
+    
+    \texttt{machine.Pin: GPIO como entradas/salidas.}
+    
+    \texttt{machine.PWM: tono PWM para el buzzer.}
+    
+    \texttt{machine.mem32: acceso a registros GPIO (LEDs rápidos en “Simón”).}
+
+    \texttt{random: estímulos y secuencias aleatorias.}
+
+    \texttt{time: delays, ticks y diferencias de tiempo.}
+
+    \texttt{machine.I2C: importado, no usado (expansión futura).}
+
+    \item Bloques lógicos dentro del archivo
+
+    \texttt{Hardware:definición de pines (LEDs 25/33/4, buzzer PWM 23, botones J1/J2 y START/STOP/IRQ), e IRQ del botón blanco con debounce.}
+
+    \texttt{Estado: puntaje, ronda, modo turbo, banderas de IRQ.}
+
+    \texttt{Utilidades: beep(), clear outputs(), check buttons flanco(), esperar boton menu(), mostrar puntuacion().}
+
+  \texttt{Menús: menu principal(), menu modo(), menu jugadores().
+Simón Dice (por registros): constantes de registros, simon led on/off, }
+
+   \texttt{simon mostrar secuencia(), simon leer jugador(), simon dice().}
+   \texttt{Reflejos: seleccionar estimulo(), activar estimulo(), desactivar estimulo(), jugar una ronda(), juego reflejos().
+    \item Módulo principal (entrypoint):\texttt{Limpia salidas al inicio.}
+    \item Bucle infinito: \texttt{muestra menú principal, ejecuta Reflejos o Simón, limpia y regresa al menú.}
+    \texttt{Dependencias rápidas: Menús usan esperar boton¿menu() y beep().
+    \texttt{Reflejos usa lectura por flancos de J1/J2, beep(), clear_outputs(), y botón STOP.}
+    
+    \texttt{Simón usa registros GPIO, beep(), lectura por flancos (J1), y botón STOP.}
+
+}
+
+
+}
+\end{itemize}
+
+\section{Explicación de funciones principales}
+\begin{itemize}
+    \item \texttt{Menu principal()}: muestra el menu y selecciona el modo de juego según el boton)
+    \item \texttt{Juego reflejos()}: Pide número de jugadores y modo (normal/turbo), espera START y ejecuta rondas hasta que se presione STOP. Al final, calcula ganador global.
+    \item \texttt{simon dice()}: Ejecuta el juego de “Simón Dice”: anima inicio, construye una secuencia creciente, la muestra, evalúa la respuesta del jugador y termina por fallo o STOP.
+    \item \texttt{menu modo() / menu jugadores()}: Submenús: define turbo (afecta tiempos y puntaje) y 1 o 2 jugadores (solo Reflejos).
+    \item Lógica condicional: determina qué LEDs se activan según la temperatura
+    \item Lectura de sensores (botones) y antirrebote check buttons flanco(btns, estado anterior)
+Detecta flanco de subida (0→1) sin bloquear. Evita múltiples lecturas por rebote lógico.
+    \item Esperar boton menu()
+Espera AZUL o BLANCO combinando polling + IRQ (mejor compatibilidad en simulador y hardware). Incluye debounce temporal.
+ \item on irq btn(pin)
+Rutina de interrupción para el botón blanco (IRQ) con debounce de 300 ms usando time.ticks_ms().
+\item Botones en juegos
+\item En Reflejos, se leen J1/J2 continuamente vía check buttons flanco().
+
+En Simón, se leen solo J1 (tres botones) para repetir la secuencia.
+
+
+
+Procesamiento (lógica de juego)
+
+\item Reflejos
+seleccionar estimulo(): elige aleatoriamente LED1/LED2/LED3 o BUZZER.
+jugar una ronda(num jugadores):
+
+\item Espera un delay aleatorio (más corto en turbo).
+Activa el estímulo y arranca cronómetro (ticks ms).
+Penaliza presiones incorrectas (−1).
+Declara ganador al primer acierto y calcula tiempo de reacción.
+Asigna +1 (normal) o +2 (turbo) y actualiza marcador.
+
+\item Simón Dice
+
+simon mostrar secuencia(secuencia): reproduce la secuencia con LED + tono por paso.
+
+simon leer jugador(secuencia): valida cada pulsación contra la secuencia; retorna ok/fail/stop.
+
+simon dice(): agrega pasos aleatorios, controla puntuación local y maneja fin de partida.
+
+\item Salidas (actuadores y feedback)
+
+beep(t ms=120, f=1000)
+
+Emite tonos por PWM en el buzzer. Usado para confirmaciones, errores y estímulos.
+
+LEDs en Reflejos
+
+activar estimulo(idx) / desactivar estimulo(): encienden LED o activan buzzer; luego limpian salidas.
+
+\item LEDs en Simón (rápidos por registro)
+
+simon led on(idx) / simon led off(idx) / simon all leds off(): control directo de registros GPIO (mem32) para menor latencia.
+
+\item 
+Utilidad global
+clear outputs(): apaga todos los LEDs y silencia el buzzer.
+
+mostrar puntuacion(): imprime ronda, puntaje y estado de turbo.
+
+
+
+
+
+
+\end{itemize}
+
+\section{Comunicación (si aplica)}
+En este proyecto no se utiliza ningún tipo de comunicación inalámbrica o serial externa.
+El programa está diseñado para funcionar completamente de forma local, usando solo botones, LEDs y un buzzer.
+
+
+\section{Interfaz de usuario (si aplica)}
+Este proyecto no utiliza una interfaz de usuario basada en HTML embebido, ya que no se implementa ningún servidor web ni comunicación WiFi para desplegar páginas desde el ESP32.
+
+\section{Procedimiento de prueba}
+Encender el sistema y verificar que los LEDs estén apagados y el buzzer silenciado.
+Probar botones del menú:
+
+\begin{enumerate}
+    \item Azul debe seleccionar Reflejos.
+    \item Blanco debe seleccionar Simón.
+
+Modo Reflejos:
+    \item Iniciar el juego con START.
+    \item Confirmar que los estímulos (LEDs/buzzer) aparecen aleatoriamente.
+    \item Verificar tiempos de reacción y penalizaciones.
+    \item Confirmar que STOP detiene el juego.
+    
+Modo Turbo:
+    \item Revisar que el estímulo salga más rápido y la puntuación valga doble.
+    
+Modo Simón Dice:
+    \item Verificar animación inicial
+    \item Confirmar que la secuencia se muestra y aumenta.
+    \item Revisar que los botones de J1 permitan repetir correctamente.
+    \item Probar error y STOP.
+    
+Validación final:
+    \item Verificar tonos correctos, LEDs funcionando y retorno al menú sin fallos.
+\end{enumerate}
+
+\section{Manejo de errores y seguridad}
+ El sistema usa antirrebote en todos los botones para evitar lecturas falsas, y la interrupción del botón blanco tiene un tiempo mínimo entre activaciones para evitar errores. Las salidas (LEDs y buzzer) se apagan siempre al iniciar o terminar un juego, evitando estados incorrectos. Además, el botón STOP permite detener el sistema de forma segura en cualquier momento.
+
+
+\end{document}
